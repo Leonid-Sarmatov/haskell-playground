@@ -72,7 +72,8 @@ library
         ListVectorPerformanceTest,
         VectorTree,
         MonadTransformers,
-        AsciiSum
+        AsciiSum,
+        MonadTwoBanksTask
 
     -- Modules included in this library but not exported.
     -- other-modules:
@@ -88,6 +89,7 @@ library
         accelerate-llvm-native,
         transformers,
         mtl,
+        containers,
         tasty-bench
 
     -- Directories containing source files.

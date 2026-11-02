@@ -12,7 +12,11 @@ module Main (main) where
 -- -- Задачи с монадическими трансформерами
 -- import MonadTransformers
 
-import AsciiSum
+-- -- Задача Score of a String
+-- import AsciiSum
+
+-- Задача на транзакции через монадические трансформеры
+import MonadTwoBanksTask
 
 main :: IO ()
 main = do
@@ -36,6 +40,11 @@ main = do
       -- incrementDemoExample2
       -- playerDemoExample1
       -- playerDemoExample2
+      -- labelDemoExample1
+      -- stackCalculatorDemoExample1
 
-      -- Задача на сумму разности ASCII кодов
-      asciiSumDemoExample
+      -- Задача на транзакции через монадические трансформеры
+      bankADemoExample
+
+      -- -- Задача на сумму разности ASCII кодов
+      -- asciiSumDemoExample
