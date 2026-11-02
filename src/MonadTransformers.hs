@@ -1,6 +1,13 @@
 module MonadTransformers where
 
 import Control.Monad.State.Strict
+import Control.Monad.Reader
+import Control.Monad.Except
+import Control.Monad.Writer.Strict
+import Control.Monad.Trans.Class
+
+import qualified Data.Map.Strict as Map
+
 
 -- **************** использование State монады ****************
 
@@ -97,3 +104,87 @@ playerDemoExample2 = do
             s2 <- stop
             pure (s1, s2)
     print (runState action Stop)
+
+
+
+-- ************** пронумеровать все листья дерева *************
+
+data Tree a = Leaf a | Fork (Tree a) (Tree a) deriving (Eq, Show)
+
+
+label :: Tree a -> State Int (Tree (Int, a))
+label tree = do
+    case tree of
+        Leaf v -> do
+            x <- get
+            put $ x + 1
+            return $ Leaf (x + 1, v)
+        Fork l r -> do
+            a <- label l 
+            b <- label r
+            pure $ Fork a b
+
+
+labelDemoExample1 :: IO ()
+labelDemoExample1 = do
+    print (runState (label (Fork (Leaf 'a') (Fork (Leaf 'b') (Leaf 'c')))) 8)
+
+
+
+-- ******************* стековый калькулятор *******************
+
+data StackError = Underflow deriving (Eq, Show)
+
+type StackM a = StateT [Integer] (Either StackError) a
+
+-- Определение StateT выглядит примерно так
+--
+-- newtype StateT s m a = StateT
+--     { runStateT :: s -> m (a, s)
+--     }
+-- 
+-- Тогда выражение:
+--     type StackM a = StateT [Integer] (Either StackError) a
+-- можно рассматривать как:
+--     s    ->    [Integer]              (тип состояния)
+--     m    ->    (Either StackError)    (внутренняя монада)
+--     a    ->    (), Integer            (тип результата, подставляется автоматически)
+
+
+push :: Integer -> StackM ()
+push value = do
+    chain <- get 
+    put ([value] ++ chain)
+    return ()
+
+
+pop :: StackM Integer
+pop = do
+    chain <- get
+    case chain of
+        [] -> do
+            lift $ Left Underflow
+            return 0
+        (x:xs) -> do
+            put xs
+            return x
+
+
+-- Благодаря монаде Either обработка
+-- случаев с Left происходит "автоматически"
+add :: StackM ()
+add = do
+    a <- pop
+    b <- pop
+    push $ a + b
+
+
+stackCalculatorDemoExample1 :: IO ()
+stackCalculatorDemoExample1 = do
+    -- let res = runStateT (push 4 >> push 7 >> add >> pop) []
+    --     Right (11,[])
+
+    let res = runStateT (add >> pop) []
+    --     Left Underflow
+
+    print res
