@@ -1,10 +1,7 @@
 module MonadTwoBanksTask where
 
 import Control.Monad.State.Strict
-import Control.Monad.Reader
 import Control.Monad.Except
-import Control.Monad.Writer.Strict
-import Control.Monad.Trans.Class
 
 import qualified Data.Map.Strict as Map
 
@@ -70,9 +67,43 @@ transfer_BankA a_src a_dst value = do
 
 -- Для банка B
 
--- debit    :: Account -> Integer -> ... ()
--- credit   :: Account -> Integer -> ... ()
--- transfer :: Account -> Account -> Integer -> ... ()
+updateBalance_BankB :: Account -> (Integer -> ExceptT BankError (State Ledger) Integer) -> BankB ()
+updateBalance_BankB account action = do
+    ledger <- get
+    case (Map.lookup account ledger) of 
+        Nothing -> do
+            throwError $ UnknownAccount account
+        Just c -> do
+            res <- action c
+            put $ Map.insert account res ledger
+
+
+-- Начислить деньги
+credit_BankB :: Account -> Integer -> BankB ()
+credit_BankB account value = do
+    updateBalance_BankB account credit_handler
+    where
+        credit_handler current
+            | value <= 0 = throwError InvalidAmount
+            | otherwise = return (current + value)
+
+
+-- Списать деньги
+debit_BankB :: Account -> Integer -> BankB ()
+debit_BankB account value = do
+    updateBalance_BankB account debit_handler
+    where
+        debit_handler current
+            | value <= 0 = throwError InvalidAmount
+            | current - value < 0 = throwError $ InsufficientFunds account
+            | otherwise = return (current - value)
+
+
+transfer_BankB :: Account -> Account -> Integer -> BankB ()
+transfer_BankB a_src a_dst value = do
+    debit_BankB a_src value
+    credit_BankB a_dst value
+
 
 -- ********* банковские транзакции на словарях (тесты) ********
 
@@ -178,7 +209,7 @@ bankADemoExample = do
     check (name, action, expected) = do
         let actual = runStateT action initial
         if actual == expected
-            then putStrLn ("OK: " ++ name)
+            then putStrLn ("OK: " ++ name) >> putStrLn ("result: " ++ show actual)
             else fail $
                 "FAIL: " ++ name
                 ++ "\n  Ожидалось: " ++ show expected
