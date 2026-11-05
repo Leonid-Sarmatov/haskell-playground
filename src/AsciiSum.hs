@@ -1,5 +1,5 @@
 {-|
-Решение задачи Score of a String, ссылка на оригинал:
+Решение задачи Score of a String (3110), ссылка на оригинал:
     https://leetcode.com/problems/score-of-a-string/description/
 
 Оригинальное описание задачи:

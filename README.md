@@ -16,7 +16,7 @@ This module measures how quickly lists and vectors process the same data. It com
 
 ## Monad Transformers
 
-Solving problems with monad transformers
+Solving problems with monad transformers.
 
 ## Vector Tree
 
@@ -26,7 +26,15 @@ The representation of a tree using vectors of values, parent indices, and left-s
   <https://www.youtube.com/watch?v=hzPd3umu78g>
 
 * "A Data Parallel Compiler Hosted on the GPU",
-  диссертация, Indiana University, 2019:
+  dissertation, Indiana University, 2019:
   <https://hdl.handle.net/2022/24749>
 
 This module explores these ideas using Haskell, the ST monad, and the Vector library.
+
+## Two Banks with Monad Task
+
+This module compares two ways to combine state and error handling using monad transformers.
+
+## ASCII sum
+
+Solution to task "Score of a String" (3110), [original problem](https://leetcode.com/problems/score-of-a-string/description/)
