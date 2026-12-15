@@ -38,3 +38,7 @@ This module compares two ways to combine state and error handling using monad tr
 ## ASCII sum
 
 Solution to task "Score of a String" (3110), [original problem](https://leetcode.com/problems/score-of-a-string/description/)
+
+## List Problems Solution
+
+Solutions to algorithmic exercises using vectors and lists.
