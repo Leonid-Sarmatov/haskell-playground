@@ -27,11 +27,11 @@ type BankB a = ExceptT BankError (State Ledger) a
 updateBalance_BankA :: Account -> (Integer -> Either BankError Integer) -> BankA ()
 updateBalance_BankA acc action = do
     ledger <- get
-    case (Map.lookup acc ledger) of 
+    case (Map.lookup acc ledger) of
         Nothing -> do
             lift $ Left $ UnknownAccount acc
         Just c -> do
-            case action c of 
+            case action c of
                 Left e -> lift $ Left e
                 Right v -> do
                     put $ Map.insert acc v ledger
@@ -63,14 +63,14 @@ transfer_BankA :: Account -> Account -> Integer -> BankA ()
 transfer_BankA a_src a_dst value = do
     debit_BankA a_src value
     credit_BankA a_dst value
-    
+
 
 -- Для банка B
 
 updateBalance_BankB :: Account -> (Integer -> ExceptT BankError (State Ledger) Integer) -> BankB ()
 updateBalance_BankB account action = do
     ledger <- get
-    case (Map.lookup account ledger) of 
+    case (Map.lookup account ledger) of
         Nothing -> do
             throwError $ UnknownAccount account
         Just c -> do
