@@ -15,8 +15,11 @@ module Main (main) where
 -- -- Задача Score of a String
 -- import AsciiSum
 
--- Задача на транзакции через монадические трансформеры
-import MonadTwoBanksTask
+-- -- Задача на транзакции через монадические трансформеры
+-- import MonadTwoBanksTask
+
+--
+import ListProblemSolutions
 
 main :: IO ()
 main = do
@@ -34,6 +37,8 @@ main = do
 
       -- -- Задача с деревьями на базе векторов
       -- vecTreeDemoExample
+      -- simpleTreeToVectreeDemoExample
+      -- conversionTests
 
       -- -- Серия задач на монадические трансформеры
       -- incrementDemoExample1
@@ -44,7 +49,10 @@ main = do
       -- stackCalculatorDemoExample1
 
       -- Задача с банковскими транзакции через монадические трансформеры
-      bankADemoExample
+      -- bankADemoExample
 
       -- -- Задача на сумму разности ASCII кодов
       -- asciiSumDemoExample
+
+      -- Задача на поиск подходящей пары
+      findPairDemoExample

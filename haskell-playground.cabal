@@ -73,7 +73,8 @@ library
         VectorTree,
         MonadTransformers,
         AsciiSum,
-        MonadTwoBanksTask
+        MonadTwoBanksTask,
+        ListProblemSolutions
 
     -- Modules included in this library but not exported.
     -- other-modules:
@@ -82,7 +83,7 @@ library
     -- other-extensions:
 
     -- Other library packages from which modules are imported.
-    build-depends:    
+    build-depends:
         base,
         vector,
         accelerate,
