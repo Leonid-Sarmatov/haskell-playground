@@ -15,7 +15,7 @@
 module VectorTree where
 
 import Control.Monad.ST ( ST, runST )
-import Control.Monad (forM_)
+import Control.Monad ( foldM, forM_ )
 import Control.Monad.Trans.Class (lift)
 import Control.Monad.Trans.Maybe (MaybeT(..))
 
@@ -23,16 +23,7 @@ import qualified Data.Vector.Mutable as M
 import qualified Data.Vector as V
 
 
--- Тип для обычного дерева
-data SimpleTree x = SimpleTree x [SimpleTree x]
-
-
-exampleSimpleTree :: SimpleTree String
-exampleSimpleTree =
-  SimpleTree "A"
-    [ SimpleTree "B" [SimpleTree "D" []]
-    , SimpleTree "C" [SimpleTree "E" [], SimpleTree "F" []]
-    ]
+-- ********************* векторное дерево *********************
 
 
 -- Тип для векторного дерева
@@ -50,7 +41,7 @@ makeVecTree x = do
     ls <- M.replicate 1 0
     vs <- M.replicate 1 x
     pure (
-        VecTree 
+        VecTree
             { parent = ps
             , left = ls
             , values = vs })
@@ -66,8 +57,8 @@ data VecTreeIterDir = Forward | Reverse
 
 
 -- Поиск индекса элемента по условию
-vecTreeIter :: VecTreeIterDir -> (VecTree s String) -> (Int -> ST s Bool) -> ST s (Maybe Int)
-vecTreeIter direction vec_tree condition = 
+vecTreeFindWhere :: VecTreeIterDir -> (VecTree s String) -> (Int -> ST s Bool) -> ST s (Maybe Int)
+vecTreeFindWhere direction vec_tree condition =
     let
         tree_size = vecTreeSize vec_tree
         (start, step) = case direction of
@@ -85,38 +76,39 @@ vecTreeIter direction vec_tree condition =
 
 -- Модифицировать элементы векторного дерева
 vecTreeMap_ :: (String -> String) -> VecTree s String -> ST s ()
-vecTreeMap_ f vec_tree = 
+vecTreeMap_ f vec_tree =
     forM_ [0 .. vecTreeSize vec_tree - 1] (\i -> M.modify (values vec_tree) f i)
 
 
 -- Индекс родителя элемента
-getParent :: (VecTree s String) -> String -> ST s (Maybe Int)
-getParent tree parentValue = 
-    vecTreeIter Forward tree (\index -> do
+vecTreeFindNodeIndex :: (VecTree s String) -> String -> ST s (Maybe Int)
+vecTreeFindNodeIndex tree parentValue =
+    vecTreeFindWhere Forward tree (\index -> do
         value <- M.read (values tree) index
         return (value == parentValue))
 
 
-getFirstChild :: (VecTree s String) -> Int -> ST s (Maybe Int)
-getFirstChild tree targetParent = 
-    vecTreeIter Forward tree (\index -> do
+vecTreefindFirstChildIndex :: (VecTree s String) -> Int -> ST s (Maybe Int)
+vecTreefindFirstChildIndex tree targetParent =
+    vecTreeFindWhere Forward tree (\index -> do
         p <- M.read (parent tree) index
         return (index /= targetParent && p == targetParent))
 
 
-getLastChild :: (VecTree s String) -> Int -> ST s (Maybe Int)
-getLastChild tree targetParent = 
-    vecTreeIter Reverse tree (\index -> do
+vecTreeFindLastChildIndex :: (VecTree s String) -> Int -> ST s (Maybe Int)
+vecTreeFindLastChildIndex tree targetParent =
+    vecTreeFindWhere Reverse tree (\index -> do
         p <- M.read (parent tree) index
         return (index /= targetParent && p == targetParent))
 
 
-insertVecTree :: VecTree s String -> String -> String -> ST s (Maybe (VecTree s String))
-insertVecTree tree target x = runMaybeT $ do
-    parent_index <- MaybeT $ getParent tree target
+-- Вставить элемент в дерево (прикрепить новый узел к заданному узлу)
+vecTreeAppendChild :: VecTree s String -> String -> String -> ST s (Maybe (VecTree s String))
+vecTreeAppendChild tree target x = runMaybeT $ do
+    parent_index <- MaybeT $ vecTreeFindNodeIndex tree target
 
     lift $ do
-        last_child_index <- getLastChild tree parent_index
+        last_child_index <- vecTreeFindLastChildIndex tree parent_index
 
         p <- M.grow (parent tree) 1
         l <- M.grow (left tree) 1
@@ -130,7 +122,7 @@ insertVecTree tree target x = runMaybeT $ do
 
         case last_child_index of
             Nothing -> return ()
-            Just lci -> M.write l x_index lci 
+            Just lci -> M.write l x_index lci
 
         return $ VecTree p l v
 
@@ -164,13 +156,155 @@ vecTreeDemoExample = do
             -- tree5 <- MaybeT (insertVecTree tree4 "R" "F")
             -- ([0,0,0,2,0,0],[0,1,1,3,2,4],["R","A","B","D","E","F"])
 
-            tree1 <- MaybeT (insertVecTree treeR "R" "A")
-            tree2 <- MaybeT (insertVecTree tree1 "R" "B")
-            tree3 <- MaybeT (insertVecTree tree2 "B" "C")
-            tree4 <- MaybeT (insertVecTree tree3 "B" "D")
-            tree5 <- MaybeT (insertVecTree tree4 "A" "E")
+            tree1 <- MaybeT (vecTreeAppendChild treeR "R" "A")
+            tree2 <- MaybeT (vecTreeAppendChild tree1 "R" "B")
+            tree3 <- MaybeT (vecTreeAppendChild tree2 "B" "C")
+            tree4 <- MaybeT (vecTreeAppendChild tree3 "B" "D")
+            tree5 <- MaybeT (vecTreeAppendChild tree4 "A" "E")
             -- ([0,0,0,2,2,1],[0,1,1,3,3,5],["R","A","B","C","D","E"])
 
             lift (snapshot tree5)
 
     print result
+
+
+-- ********************** простое дерево **********************
+
+
+-- Тип для обычного дерева
+data SimpleTree x = Tree x [SimpleTree x] deriving (Eq, Show)
+
+
+-- Конструктор дерева, создает корневой узел
+makeSimpleTree :: x -> SimpleTree x
+makeSimpleTree x = Tree x []
+
+
+-- Вставить элемент в дерево (прикрепить новый узел к заданному узлу)
+simpleTreeAppendChild :: SimpleTree String -> String -> String -> Maybe (SimpleTree String)
+simpleTreeAppendChild (Tree parentValue children) target x =
+    if parentValue == target
+        then Just $ Tree parentValue (children ++ [Tree x []])
+        else Tree parentValue <$> updateFirst children
+    where
+        updateFirst [] = Nothing
+        updateFirst (y:ys) =
+            case simpleTreeAppendChild y target x of
+                Just updatedChild -> Just (updatedChild : ys)
+                Nothing -> (y:) <$> updateFirst ys
+
+
+exampleSimpleTree :: SimpleTree String
+exampleSimpleTree =
+  Tree "R"
+    [ Tree "A"
+        [Tree "E" []]
+    , Tree "B"
+        [ Tree "C" []
+        , Tree "D" []
+        ]
+    ]
+
+
+-- ********* конвертация обычного дерева в векторное **********
+
+
+simpleTreeToVecTree :: VecTree s String -> SimpleTree String -> ST s (Maybe (VecTree s String))
+simpleTreeToVecTree tree (Tree parentValue children) =
+    runMaybeT $ foldM (vecTreeAddSubtree parentValue) tree children
+
+
+vecTreeAddSubtree :: String -> VecTree s String -> SimpleTree String -> MaybeT (ST s) (VecTree s String)
+vecTreeAddSubtree parentValue currentTree child = do
+    updated <- MaybeT $
+        vecTreeAppendChild currentTree parentValue (simpleTreeGetChildKey child)
+    MaybeT $ simpleTreeToVecTree updated child
+
+
+simpleTreeGetChildKey :: SimpleTree String -> String
+simpleTreeGetChildKey = (\(Tree c _) -> c)
+
+
+simpleTreeToVectreeDemoExample :: IO ()
+simpleTreeToVectreeDemoExample = do
+    let result = runST $ runMaybeT $ do
+            let source = exampleSimpleTree
+                rootValue = simpleTreeGetChildKey source
+            root <- lift $ makeVecTree rootValue
+            tree <- MaybeT $ simpleTreeToVecTree root source
+            lift $ snapshot tree
+    print result
+
+
+-- ********* конвертация векторного дерева в обычное **********
+
+
+vecTreeToSimpleTree :: [Int] -> [String] -> Maybe (SimpleTree String)
+vecTreeToSimpleTree parents values =
+    case (parents, values) of
+        (_:ps, v:vs) -> foldM appendNode (Tree v []) (zip3 [1 ..] ps vs)
+        _ -> Nothing
+  where
+    appendNode tree (nodeIndex, parentIndex, value)
+        | parentIndex < 0 || parentIndex >= nodeIndex = Nothing
+        | otherwise = simpleTreeAppendChild tree (values !! parentIndex) value
+
+
+-- ************************** тесты ***************************
+
+roundTrip :: SimpleTree String -> Maybe (SimpleTree String)
+roundTrip source = runST $ runMaybeT $ do
+    root <- lift $ makeVecTree (simpleTreeGetChildKey source)
+    vectorTree <- MaybeT $ simpleTreeToVecTree root source
+    (parents, _, values) <- lift $ snapshot vectorTree
+    MaybeT $ pure $ vecTreeToSimpleTree parents values
+
+
+testRoundTrips :: Int -> SimpleTree String -> IO ()
+testRoundTrips repetitions source = go 1 source
+  where
+    go iteration current
+      | iteration > repetitions =
+          putStrLn $
+            "OK: " ++ show repetitions ++ " циклов конвертации"
+
+      | otherwise =
+          case roundTrip current of
+            Nothing ->
+              fail $
+                "Конвертация вернула Nothing на цикле "
+                  ++ show iteration
+
+            Just restored
+              | restored == source ->
+                  go (iteration + 1) restored
+
+              | otherwise ->
+                  fail $
+                    "Дерево изменилось на цикле "
+                      ++ show iteration
+                      ++ "\nОжидалось: " ++ show source
+                      ++ "\nПолучено:  " ++ show restored
+
+
+conversionTests :: IO ()
+conversionTests = do
+  putStrLn "Один корень:"
+  testRoundTrips 100 (makeSimpleTree "R")
+
+  putStrLn "Цепочка:"
+  testRoundTrips 100 $
+    Tree "R"
+      [Tree "A"
+        [Tree "B" []]]
+
+  putStrLn "Несколько детей:"
+  testRoundTrips 100 $
+    Tree "R"
+      [ Tree "A" []
+      , Tree "B" []
+      , Tree "C" []
+      ]
+
+  putStrLn "Ветвящееся дерево:"
+  testRoundTrips 100 exampleSimpleTree
