@@ -52,18 +52,20 @@ extra-doc-files:    CHANGELOG.md
 -- extra-source-files:
 
 common warnings
-    ghc-options: -Wall -ddump-ds
-
-common prof-and-bench
-    ghc-options: -rtsopts
+    ghc-options: -Wall
 
 common flags-for-list-vs-vector-bench-test
-    ghc-options: -Wall -O2 -fllvm -optlo-O3 -ddump-asm -ddump-to-file -optlo=-pass-remarks=loop-vectorize -optlo=-pass-remarks-missed=loop-vectorize
+    ghc-options: -O2 -fllvm -optlo-O3 -ddump-asm -ddump-to-file -optlo=-pass-remarks=loop-vectorize -optlo=-pass-remarks-missed=loop-vectorize
+
+common multithreading
+    ghc-options: -O2 -threaded -rtsopts "-with-rtsopts=-N8 -s"
 
 library
     -- Import common warning flags.
     import:           warnings
-    import:           flags-for-list-vs-vector-bench-test
+
+    -- Enable parallel computing on multiple cores
+    import:           multithreading
 
     -- Modules exported by the library.
     exposed-modules:
@@ -74,7 +76,8 @@ library
         MonadTransformers,
         AsciiSum,
         MonadTwoBanksTask,
-        ListProblemSolutions
+        ListProblemSolutions,
+        Multithreading
 
     -- Modules included in this library but not exported.
     -- other-modules:
@@ -91,7 +94,8 @@ library
         transformers,
         mtl,
         containers,
-        tasty-bench
+        tasty-bench,
+        async
 
     -- Directories containing source files.
     hs-source-dirs:   src
@@ -102,7 +106,9 @@ library
 executable haskell-playground
     -- Import common warning flags.
     import:           warnings
-    import:           prof-and-bench
+
+    -- Enable parallel computing on multiple cores
+    import:           multithreading
 
     -- .hs or .lhs file containing the Main module.
     main-is:          Main.hs
@@ -127,6 +133,9 @@ executable haskell-playground
 test-suite haskell-playground-test
     -- Import common warning flags.
     import:           warnings
+
+    -- Enable parallel computing on multiple cores
+    import:           multithreading
 
     -- Base language which the package is written in.
     default-language: GHC2024
