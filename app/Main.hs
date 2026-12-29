@@ -18,8 +18,11 @@ module Main (main) where
 -- -- Задача на транзакции через монадические трансформеры
 -- import MonadTwoBanksTask
 
+-- --
+-- import ListProblemSolutions
+
 --
-import ListProblemSolutions
+import Multithreading
 
 main :: IO ()
 main = do
@@ -54,5 +57,8 @@ main = do
       -- -- Задача на сумму разности ASCII кодов
       -- asciiSumDemoExample
 
-      -- Задача на поиск подходящей пары
-      findPairDemoExample
+      -- -- Задача на поиск подходящей пары
+      -- findPairDemoExample
+
+      --
+      runParallelHeavyTasks
