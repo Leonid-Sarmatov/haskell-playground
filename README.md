@@ -42,3 +42,7 @@ Solution to task "Score of a String" (3110), [original problem](https://leetcode
 ## List Problems Solution
 
 Solutions to algorithmic exercises using vectors and lists.
+
+## Multithreading
+
+The module explores concurrent task execution, parallel CPU-intensive computations across multiple cores, and Amdahl's law.
